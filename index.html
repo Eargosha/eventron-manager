@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Менеджер сайта Eventron</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="app-container">
+    <h1>Менеджер сайта Eventron</h1>
+    <!-- Header -->
+    <header class="header">
+      <!-- Domain Health Check Block -->
+      <div class="health-check-bar">
+        <div class="health-item" id="frontendHealth">
+          <span class="health-dot" id="frontendDot"></span>
+          <span class="health-label">Фронтенд</span>
+          <span class="health-value" id="frontendStatus">Проверка...</span>
+          <span class="health-meta" id="frontendMeta"></span>
+        </div>
+
+        <div class="health-separator"></div>
+
+        <div class="health-item" id="backendHealth">
+          <span class="health-dot" id="backendDot"></span>
+          <span class="health-label">Backend API</span>
+          <span class="health-value" id="backendStatus">Проверка...</span>
+          <span class="health-meta" id="backendMeta"></span>
+        </div>
+
+        <button id="healthRefresh" class="btn btn-sm btn-ghost" title="Проверить сейчас">🔄</button>
+      </div>
+      <div class="status-bar" id="systemStatus">
+        <span class="status-item">Проверка системы...</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-grid">
+      <!-- Backend Control -->
+      <section class="card">
+        <h2>Backend (PM2)</h2>
+        <div class="status-panel" id="pm2StatusPanel">
+          <div class="status-indicator">
+            <span class="status-dot" id="pm2StatusDot"></span>
+            <span id="pm2StatusText">Не проверено</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">CPU</span>
+              <span class="metric-value" id="pm2Cpu">--</span>
+              <span class="metric-unit">%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Память</span>
+              <span class="metric-value" id="pm2Memory">--</span>
+              <span class="metric-unit">MB</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Время работы</span>
+              <span class="metric-value" id="pm2Uptime">--</span>
+            </div>
+            <!-- <div class="metric">
+              <span class="metric-label">Рестарты</span>
+              <span class="metric-value" id="pm2Restarts">--</span>
+            </div> -->
+          </div>
+          <button id="pm2RefreshStats" class="btn btn-sm">Обновить</button>
+        </div>
+        <div class="control-group">
+          <label for="pm2ProcessName">Название процесса бекенда в PM2: </label>
+          <input type="text" id="pm2ProcessName" readonly value="eventron-server-api" placeholder="Имя процесса">
+          <div class="btn-group">
+            <button id="pm2Start" class="btn btn-success">Запустить</button>
+            <button id="pm2Stop" class="btn btn-danger">Остановить</button>
+            <!-- <button id="pm2Restart" class="btn btn-warning">Перезапустить</button> -->
+          </div>
+        </div>
+        <div class="log-section">
+          <div class="log-header">
+            <h3>Логи сервера</h3>
+            <label class="toggle">
+              <input type="checkbox" id="pm2LogToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <pre id="pm2LogOutput" class="log-output"></pre>
+        </div>
+      </section>
+
+      <!-- Frontend Control -->
+      <section class="card">
+        <h2>Frontend (Nginx)</h2>
+        <div class="status-panel" id="nginxStatusPanel">
+          <div class="status-indicator">
+            <span class="status-dot" id="nginxStatusDot"></span>
+            <span id="nginxStatusText">Не проверено</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric">
+              <span class="metric-label">PID</span>
+              <span class="metric-value" id="nginxPid">--</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Память (не точное)</span>
+              <span class="metric-value" id="nginxMemory">--</span>
+              <span class="metric-unit">MB</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Запросов (не точное)</span>
+              <span class="metric-value" id="nginxRequests">--</span>
+            </div>
+          </div>
+          <details class="log-stats">
+            <summary>Статистика доступа</summary>
+            <div id="nginxAccessStats" class="access-stats"></div>
+          </details>
+          <button id="nginxRefreshStats" class="btn btn-sm">Обновить</button>
+        </div>
+        <div class="control-group">
+          <label style="font-size: 12px;" for="btn-group">Состояние кнопок может лагать и выдавать "ошибки", просто
+            пробуйте снова</label>
+          <div class="btn-group">
+            <button id="nginxStart" class="btn btn-success">Запустить</button>
+            <button id="nginxStop" class="btn btn-danger">Остановить</button>
+            <!-- <button id="nginxReload" class="btn btn-info">Перезагрузить</button> -->
+          </div>
+        </div>
+        <div class="log-section">
+          <div class="log-header">
+            <h3>Ошибки фронтенда</h3>
+            <label class="toggle">
+              <input type="checkbox" id="nginxLogToggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <pre id="nginxLogOutput" class="log-output"></pre>
+        </div>
+      </section>
+
+      <!-- Update & Build -->
+      <section class="card">
+        <h2>Обновление</h2>
+        <div class="update-section">
+          <p>Репозиторий: <code>Stanlycore/eventron</code> @ <strong>eargosha</strong></p>
+          <!-- <button id="gitUpdate" class="btn btn-primary">Скачать обновления</button> -->
+          <!-- <div id="updateStatus" class="status-message"></div> -->
+        </div>
+        <div class="version-compare">
+          <div class="version-block local">
+            <h4>Локальная версия</h4>
+            <div id="localVersionInfo" class="version-info">Загрузка...</div>
+          </div>
+
+          <div class="version-arrow">→</div>
+
+          <div class="version-block remote">
+            <h4>Удалённая версия (GitHub)</h4>
+            <div id="remoteVersionInfo" class="version-info">Загрузка...</div>
+          </div>
+        </div>
+
+        <div id="updatePrompt" class="update-prompt hidden">
+          <p>Доступно обновлений: <strong id="behindCount">0</strong> коммит(ов)</p>
+          <button id="gitUpdate" class="btn btn-primary">Скачать обновления</button>
+        </div>
+
+        <div id="updateStatus" class="status-message"></div>
+
+        <hr>
+
+        <div class="build-section">
+          <h3>Сборка фронтенда</h3>
+          <p class="hint">Требуется после обновления для создания <code>client/dist</code> из которого как раз таки и
+            хостится фронтенд</p>
+          <button id="frontendBuild" style=" margin-top: 16px;" class="btn btn-warning">Собрать продакшн версию</button>
+          <pre id="buildLogOutput" style=" margin-top: 8px;" class="log-output small"></pre>
+        </div>
+      </section>
+
+      <!-- Database -->
+      <section class="card">
+        <h2>База данных</h2>
+        <div class="db-actions">
+          <button id="dbBackup" class="btn btn-success">Создать бэкап</button>
+          <button id="dbRestore" class="btn btn-warning">Как восстановить</button>
+        </div>
+        <div class="backup-path">
+          <label>Путь для бэкапа:</label>
+          <input type="text" id="backupPath" value="C:/backup/eventron_full" readonly>
+        </div>
+        <div id="dbStatus" class="status-message"></div>
+
+        <details class="backup-list">
+          <summary>Доступные бэкапы</summary>
+          <ul id="backupFiles"></ul>
+        </details>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>Eventron Manager Alpha version</span>
+      <button id="systemCheck" class="btn btn-sm">Проверить требования работы Менеджера</button>
+    </footer>
+  </div>
+
+  <!-- Модальное окно с инструкцией по восстановлению -->
+  <div id="restoreModal" class="modal">
+    <div class="modal-content">
+      <h3>Восстановление базы данных</h3>
+      <p>Автоматическое восстановление отключено. Выполните команду вручную через PowerShell или CMD от имени
+        администратора.</p>
+
+      <div class="command-block">
+        <h4>Вариант 1: Обновить существующие данные</h4>
+        <code>"C:\Program Files\PostgreSQL\13\bin\pg_restore.exe" -U postgres -d chgma_events_db "C:\backup\ИМЯ_ФАЙЛА.dump"</code>
+        <p class="hint">Риски: возможны ошибки дублирования ключей, если в БД уже есть конфликтующие записи. Данные из
+          бэкапа будут добавлены поверх текущих.</p>
+      </div>
+
+      <div class="command-block">
+        <h4>Вариант 2: Полная замена (с очисткой)</h4>
+        <code>"C:\Program Files\PostgreSQL\13\bin\pg_restore.exe" -U postgres -c -d chgma_events_db "C:\backup\ИМЯ_ФАЙЛА.dump"</code>
+        <p class="hint">Риски: флаг -c удалит ВСЕ текущие таблицы и данные перед восстановлением. Новые записи,
+          созданные после бэкапа, будут потеряны.</p>
+      </div>
+
+      <p class="disclaimer">Выполняя восстановление, вы самостоятельно принимаете решение о выбранном методе и берете на
+        себя полную ответственность за сохранность данных. Настоятельно рекомендуется создать свежий бэкап перед
+        выполнением операции.</p>
+
+      <button id="closeRestoreModal" class="btn btn-primary">Закрыть</button>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+
+</body>
+
+</html>
